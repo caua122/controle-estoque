@@ -10,13 +10,14 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial}
 header{background:#111c35;color:white;padding:22px max(20px,calc((100% - 1200px)/2));display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .brand{display:flex;gap:12px;align-items:center}.logo{width:42px;height:42px;border-radius:12px;background:#2563eb;display:grid;place-items:center;font-size:23px}.brand h1{font-size:20px;margin:0}.brand p{margin:3px 0 0;color:#b8c5dc;font-size:13px}
-main{max-width:1200px;margin:26px auto;padding:0 20px}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:22px}
+main{max-width:1200px;margin:26px auto;padding:0 20px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:22px}
 .stat,.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 14px #17203308}.stat{padding:20px}.stat label{color:var(--muted);font-size:13px}.stat strong{display:block;font-size:27px;margin-top:7px;letter-spacing:-.5px}.stat small{color:var(--muted)}
 .panel{padding:22px;margin-bottom:20px}.panel-head{display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:18px}.panel h2{font-size:18px;margin:0}.sub{color:var(--muted);font-size:13px;margin-top:4px}
 .formgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.field label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}.field input{width:100%;border:1px solid #d6deea;border-radius:9px;padding:11px 12px;font:inherit;background:white;outline:none}.field input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2563eb18}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:17px}.btn{border:0;border-radius:9px;padding:10px 15px;font:600 14px system-ui;cursor:pointer;display:inline-flex;align-items:center;gap:7px}.primary{background:var(--blue);color:white}.primary:hover{background:var(--blue2)}.secondary{background:#edf2fa;color:#25334d}.danger{background:#fee2e2;color:#991b1b}.outline{background:white;border:1px solid var(--line);color:#344256}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;width:100%;margin-top:4px}.search{flex:1;min-width:200px;border:1px solid #d6deea;border-radius:9px;padding:11px 13px;font:inherit}
 .tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px}table{width:100%;border-collapse:collapse;min-width:880px;background:white}th,td{text-align:left;padding:13px 14px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:12px;text-transform:uppercase;letter-spacing:.35px;color:#6b7890;background:#f8faff}td{font-size:14px}tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#f8fbff}.money{font-variant-numeric:tabular-nums}.row-actions{display:flex;gap:7px}.mini{padding:7px 9px;font-size:12px}.empty{text-align:center;padding:35px;color:var(--muted)}.foot{color:var(--muted);font-size:12px;text-align:center;padding:8px 0 28px}.pill{display:inline-block;padding:4px 8px;border-radius:99px;background:#ecfdf5;color:#047857;font-size:12px}
+@media(max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:720px){.stats{grid-template-columns:1fr}.formgrid{grid-template-columns:1fr 1fr}.stat strong{font-size:24px}.panel{padding:16px}header{padding:18px 20px}}
 @media(max-width:450px){.formgrid{grid-template-columns:1fr}.actions .btn{flex:1;justify-content:center}}
 </style>
@@ -30,6 +31,7 @@ main{max-width:1200px;margin:26px auto;padding:0 20px}.stats{display:grid;grid-t
   <section class="stats">
     <div class="stat"><label>Produtos cadastrados</label><strong id="totalProdutos">0</strong><small>Itens diferentes</small></div>
     <div class="stat"><label>Quantidade total</label><strong id="totalQuantidade">0</strong><small>Unidades em estoque</small></div>
+    <div class="stat"><label>Valor de custo (Preço compra)</label><strong id="valorCusto">R$ 0,00</strong><small>Quantidade × compra unitária</small></div>
     <div class="stat"><label>Valor do estoque (venda)</label><strong id="valorEstoque">R$ 0,00</strong><small>Quantidade × preço de venda</small></div>
   </section>
 
@@ -41,7 +43,7 @@ main{max-width:1200px;margin:26px auto;padding:0 20px}.stats{display:grid;grid-t
         <div class="field"><label for="codigo">Código</label><input id="codigo" placeholder="Ex.: 001" required></div>
         <div class="field"><label for="produto">Produto</label><input id="produto" placeholder="Nome do produto" required></div>
         <div class="field"><label for="qtde">Quantidade</label><input id="qtde" type="number" min="0" step="1" value="1" required></div>
-        <div class="field"><label for="compraUnit">Valor de compra unitário (R$)</label><input id="compraUnit" type="number" min="0" step="0.01" placeholder="0,00" required></div>
+        <div class="field"><label for="compraUnit">Valor de custo unitário (R$)</label><input id="compraUnit" type="number" min="0" step="0.01" placeholder="0,00" required></div>
         <div class="field"><label for="compraTotal">Preço total de compra (R$)</label><input id="compraTotal" type="text" value="R$ 0,00" readonly></div>
         <div class="field"><label for="vendaUnit">Preço de venda unitário (R$)</label><input id="vendaUnit" type="number" min="0" step="0.01" placeholder="0,00" required></div>
       </div>
@@ -81,6 +83,7 @@ function render(){
  const filtered=products.filter(p=>(p.codigo+' '+p.produto).toLowerCase().includes(term));
  $('totalProdutos').textContent=products.length;
  $('totalQuantidade').textContent=products.reduce((s,p)=>s+Number(p.qtde||0),0).toLocaleString('pt-BR');
+ $('valorCusto').textContent=currency(products.reduce((s,p)=>s+Number(p.qtde||0)*Number(p.compraUnit||0),0));
  $('valorEstoque').textContent=currency(products.reduce((s,p)=>s+Number(p.qtde||0)*Number(p.vendaUnit||0),0));
  $('countLabel').textContent=`Exibindo ${filtered.length} de ${products.length} produtos`;
  $('tbody').innerHTML='';
