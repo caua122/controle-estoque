@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controle de Estoque</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#f3f6fb;--panel:#fff;--ink:#172033;--muted:#718096;--line:#e5eaf2;--blue:#2563eb;--blue2:#1d4ed8;--green:#059669;--red:#dc2626}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial}
+header{background:#111c35;color:white;padding:22px max(20px,calc((100% - 1200px)/2));display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{display:flex;gap:12px;align-items:center}.logo{width:42px;height:42px;border-radius:12px;background:#2563eb;display:grid;place-items:center;font-size:23px}.brand h1{font-size:20px;margin:0}.brand p{margin:3px 0 0;color:#b8c5dc;font-size:13px}
+main{max-width:1200px;margin:26px auto;padding:0 20px}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:22px}
+.stat,.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 14px #17203308}.stat{padding:20px}.stat label{color:var(--muted);font-size:13px}.stat strong{display:block;font-size:27px;margin-top:7px;letter-spacing:-.5px}.stat small{color:var(--muted)}
+.panel{padding:22px;margin-bottom:20px}.panel-head{display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:18px}.panel h2{font-size:18px;margin:0}.sub{color:var(--muted);font-size:13px;margin-top:4px}
+.formgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.field label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}.field input{width:100%;border:1px solid #d6deea;border-radius:9px;padding:11px 12px;font:inherit;background:white;outline:none}.field input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2563eb18}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:17px}.btn{border:0;border-radius:9px;padding:10px 15px;font:600 14px system-ui;cursor:pointer;display:inline-flex;align-items:center;gap:7px}.primary{background:var(--blue);color:white}.primary:hover{background:var(--blue2)}.secondary{background:#edf2fa;color:#25334d}.danger{background:#fee2e2;color:#991b1b}.outline{background:white;border:1px solid var(--line);color:#344256}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;width:100%;margin-top:4px}.search{flex:1;min-width:200px;border:1px solid #d6deea;border-radius:9px;padding:11px 13px;font:inherit}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px}table{width:100%;border-collapse:collapse;min-width:880px;background:white}th,td{text-align:left;padding:13px 14px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:12px;text-transform:uppercase;letter-spacing:.35px;color:#6b7890;background:#f8faff}td{font-size:14px}tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#f8fbff}.money{font-variant-numeric:tabular-nums}.row-actions{display:flex;gap:7px}.mini{padding:7px 9px;font-size:12px}.empty{text-align:center;padding:35px;color:var(--muted)}.foot{color:var(--muted);font-size:12px;text-align:center;padding:8px 0 28px}.pill{display:inline-block;padding:4px 8px;border-radius:99px;background:#ecfdf5;color:#047857;font-size:12px}
+@media(max-width:720px){.stats{grid-template-columns:1fr}.formgrid{grid-template-columns:1fr 1fr}.stat strong{font-size:24px}.panel{padding:16px}header{padding:18px 20px}}
+@media(max-width:450px){.formgrid{grid-template-columns:1fr}.actions .btn{flex:1;justify-content:center}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="logo">▦</div><div><h1>Controle de Estoque</h1><p>Cadastro e acompanhamento de produtos</p></div></div>
+  <span class="pill">Seus dados salvos neste navegador</span>
+</header>
+<main>
+  <section class="stats">
+    <div class="stat"><label>Produtos cadastrados</label><strong id="totalProdutos">0</strong><small>Itens diferentes</small></div>
+    <div class="stat"><label>Quantidade total</label><strong id="totalQuantidade">0</strong><small>Unidades em estoque</small></div>
+    <div class="stat"><label>Valor do estoque (venda)</label><strong id="valorEstoque">R$ 0,00</strong><small>Quantidade × preço de venda</small></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><div><h2 id="formTitle">Adicionar produto</h2><div class="sub">Preencha os dados do produto abaixo.</div></div></div>
+    <form id="productForm">
+      <input type="hidden" id="editId">
+      <div class="formgrid">
+        <div class="field"><label for="codigo">Código</label><input id="codigo" placeholder="Ex.: 001" required></div>
+        <div class="field"><label for="produto">Produto</label><input id="produto" placeholder="Nome do produto" required></div>
+        <div class="field"><label for="qtde">Quantidade</label><input id="qtde" type="number" min="0" step="1" value="1" required></div>
+        <div class="field"><label for="compraUnit">Valor de compra unitário (R$)</label><input id="compraUnit" type="number" min="0" step="0.01" placeholder="0,00" required></div>
+        <div class="field"><label for="compraTotal">Preço total de compra (R$)</label><input id="compraTotal" type="text" value="R$ 0,00" readonly></div>
+        <div class="field"><label for="vendaUnit">Preço de venda unitário (R$)</label><input id="vendaUnit" type="number" min="0" step="0.01" placeholder="0,00" required></div>
+      </div>
+      <div class="sub" style="margin-top:12px">O valor total de estoque pelo preço de venda é calculado automaticamente na tabela.</div>
+      <div class="actions"><button class="btn primary" type="submit" id="saveBtn">＋ Adicionar produto</button><button class="btn secondary" type="button" id="cancelBtn" hidden>Cancelar edição</button></div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><div><h2>Produtos em estoque</h2><div class="sub">Pesquise, edite ou remova produtos cadastrados.</div></div></div>
+    <div class="toolbar">
+      <input class="search" id="search" placeholder="Pesquisar por código ou produto...">
+      <button class="btn secondary" id="importBtn" type="button">Importar Excel</button>
+      <input type="file" id="excelFile" accept=".xlsx,.xls,.csv" hidden>
+      <button class="btn secondary" id="exportBtn" type="button">Exportar Excel</button>
+    </div>
+    <div style="height:14px"></div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Código</th><th>Produto</th><th>Qtde</th><th>Compra unit.</th><th>Preço compra</th><th>Venda unit.</th><th>Valor estoque</th><th>Ações</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table></div>
+    <div class="sub" id="countLabel" style="margin-top:12px">0 produtos</div>
+  </section>
+  <div class="foot">Controle de estoque • Os dados ficam guardados no navegador deste dispositivo.</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const currency=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+let products=[];
+try{products=JSON.parse(localStorage.getItem('estoqueProdutos')||'[]')}catch(e){products=[]}
+const save=()=>localStorage.setItem('estoqueProdutos',JSON.stringify(products));
+const num=id=>Math.max(0,Number($(id).value)||0);
+function updateTotal(){ $('compraTotal').value=currency(num('qtde')*num('compraUnit')); }
+$('qtde').addEventListener('input',updateTotal);$('compraUnit').addEventListener('input',updateTotal);
+function render(){
+ const term=$('search').value.trim().toLowerCase();
+ const filtered=products.filter(p=>(p.codigo+' '+p.produto).toLowerCase().includes(term));
+ $('totalProdutos').textContent=products.length;
+ $('totalQuantidade').textContent=products.reduce((s,p)=>s+Number(p.qtde||0),0).toLocaleString('pt-BR');
+ $('valorEstoque').textContent=currency(products.reduce((s,p)=>s+Number(p.qtde||0)*Number(p.vendaUnit||0),0));
+ $('countLabel').textContent=`Exibindo ${filtered.length} de ${products.length} produtos`;
+ $('tbody').innerHTML='';
+ if(!filtered.length){$('tbody').innerHTML='<tr><td colspan="8" class="empty">Nenhum produto encontrado. Adicione um produto ou importe sua planilha.</td></tr>';return;}
+ filtered.forEach(p=>{
+  const tr=document.createElement('tr');
+  const vals=[p.codigo,p.produto,p.qtde,currency(p.compraUnit),currency(p.qtde*p.compraUnit),currency(p.vendaUnit),currency(p.qtde*p.vendaUnit)];
+  vals.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i>=3)td.className='money';tr.appendChild(td)});
+  const td=document.createElement('td'),wrap=document.createElement('div');wrap.className='row-actions';
+  const edit=document.createElement('button');edit.className='btn secondary mini';edit.textContent='Editar';edit.onclick=()=>editProduct(p.id);
+  const del=document.createElement('button');del.className='btn danger mini';del.textContent='Excluir';del.onclick=()=>deleteProduct(p.id);
+  wrap.append(edit,del);td.appendChild(wrap);tr.appendChild(td);$('tbody').appendChild(tr);
+ });
+}
+$('productForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const id=$('editId').value;
+ const item={id:id||String(Date.now())+'_'+Math.random().toString(16).slice(2),codigo:$('codigo').value.trim(),produto:$('produto').value.trim(),qtde:num('qtde'),compraUnit:num('compraUnit'),vendaUnit:num('vendaUnit')};
+ if(id){const idx=products.findIndex(p=>p.id===id);if(idx>=0)products[idx]=item;}else products.push(item);
+ save();render();resetForm();
+});
+function editProduct(id){
+ const p=products.find(x=>x.id===id);if(!p)return;
+ $('editId').value=p.id;$('codigo').value=p.codigo;$('produto').value=p.produto;$('qtde').value=p.qtde;$('compraUnit').value=p.compraUnit;$('vendaUnit').value=p.vendaUnit;
+ $('formTitle').textContent='Editar produto';$('saveBtn').textContent='Salvar alterações';$('cancelBtn').hidden=false;updateTotal();window.scrollTo({top:0,behavior:'smooth'});
+}
+function deleteProduct(id){const p=products.find(x=>x.id===id);if(p&&confirm(`Excluir "${p.produto}" do estoque?`)){products=products.filter(x=>x.id!==id);save();render();if($('editId').value===id)resetForm();}}
+function resetForm(){$('productForm').reset();$('editId').value='';$('qtde').value=1;$('formTitle').textContent='Adicionar produto';$('saveBtn').textContent='＋ Adicionar produto';$('cancelBtn').hidden=true;updateTotal();}
+$('cancelBtn').onclick=resetForm;$('search').addEventListener('input',render);
+$('importBtn').onclick=()=>$('excelFile').click();
+$('excelFile').addEventListener('change',async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+  const data=await file.arrayBuffer();const wb=XLSX.read(data);const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
+  const imported=[];
+  rows.slice(1).forEach(r=>{
+   if(!r[0]&&!r[1])return;
+   const q=Number(r[2])||0,cu=Number(r[3])||0,vu=Number(r[5])||0;
+   imported.push({id:String(Date.now())+'_'+Math.random().toString(16).slice(2),codigo:String(r[0]??''),produto:String(r[1]??''),qtde:q,compraUnit:cu,vendaUnit:vu});
+  });
+  if(imported.length){if(confirm(`Importar ${imported.length} produtos? Isso adicionará os produtos à lista atual.`)){products=products.concat(imported);save();render();alert('Importação concluída!');}}
+  else alert('Não encontrei produtos na planilha. Verifique se as colunas seguem o modelo Código, Produto, Qtde, Vl Compra Unit., Preço Compra, Preço Venda Unit.');
+ }catch(err){alert('Não foi possível importar o arquivo. Tente uma planilha Excel (.xlsx) ou CSV.');}
+ e.target.value='';
+});
+$('exportBtn').onclick=()=>{
+ const rows=[['Código','Produto','Qtde','Vl Compra Unit.','Preço Compra','Preço Venda Unit.','Valor Estoque (Preço Venda)'],...products.map(p=>[p.codigo,p.produto,p.qtde,p.compraUnit,p.qtde*p.compraUnit,p.vendaUnit,p.qtde*p.vendaUnit])];
+ const ws=XLSX.utils.aoa_to_sheet(rows),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Estoque');XLSX.writeFile(wb,'controle_de_estoque.xlsx');
+};
+render();updateTotal();
+</script>
+</body>
+</html>
